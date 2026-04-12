@@ -15,7 +15,8 @@ const App: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activePage, setActivePage] = useState<'matches' | 'articles'>('matches');
+  const [activePage, setActivePage] = useState<'matches' | 'articles' | 'settings'>('matches');
+  const [apiToken, setApiToken] = useState<string>(localStorage.getItem('sportmonks_token') || '');
 
   const isDark = theme === 'dark';
 
@@ -34,7 +35,7 @@ const App: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const data = await fetchLiveMatches();
+        const data = await fetchLiveMatches(apiToken);
         if (data.length > 0) {
           setMatches(data);
         } else {
@@ -56,7 +57,7 @@ const App: React.FC = () => {
   useEffect(() => {
     const updateLiveMinutes = async () => {
       try {
-        const liveData = await fetchLivescores();
+        const liveData = await fetchLivescores(apiToken);
         if (liveData.length > 0) {
           setMatches(prev => {
             const liveMap = new Map(liveData.map(m => [m.id, m]));
@@ -184,6 +185,7 @@ const App: React.FC = () => {
             <nav className="hidden md:flex items-center gap-8 text-sm font-semibold uppercase tracking-widest">
               <button onClick={() => setActivePage('matches')} className={`transition-colors ${activePage === 'matches' ? 'text-[#D4FF00]' : 'text-white/80 hover:text-[#D4FF00]'}`}>Matches</button>
               <button onClick={() => setActivePage('articles')} className={`transition-colors ${activePage === 'articles' ? 'text-[#D4FF00]' : 'text-white/80 hover:text-[#D4FF00]'}`}>Articles</button>
+              <button onClick={() => setActivePage('settings')} className={`transition-colors ${activePage === 'settings' ? 'text-[#D4FF00]' : 'text-white/80 hover:text-[#D4FF00]'}`}>SETTHING</button>
             </nav>
             <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
             <button 
@@ -206,6 +208,7 @@ const App: React.FC = () => {
             <nav className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-widest">
               <button onClick={() => { setActivePage('matches'); setMobileMenuOpen(false); }} className={`transition-colors py-2 text-left ${activePage === 'matches' ? 'text-[#D4FF00]' : 'text-white/80 hover:text-[#D4FF00]'}`}>Matches</button>
               <button onClick={() => { setActivePage('articles'); setMobileMenuOpen(false); }} className={`transition-colors py-2 text-left ${activePage === 'articles' ? 'text-[#D4FF00]' : 'text-white/80 hover:text-[#D4FF00]'}`}>Articles</button>
+              <button onClick={() => { setActivePage('settings'); setMobileMenuOpen(false); }} className={`transition-colors py-2 text-left ${activePage === 'settings' ? 'text-[#D4FF00]' : 'text-white/80 hover:text-[#D4FF00]'}`}>SETTHING</button>
             </nav>
           </div>
         )}
@@ -259,7 +262,27 @@ const App: React.FC = () => {
                 </div>
               </div>
 
-              {loading ? (
+              {!apiToken ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+                  <div className={`max-w-md w-full p-8 rounded-3xl border ${isDark ? 'bg-[#0A0F1E] border-white/10' : 'bg-white border-slate-200'} shadow-2xl text-center`}>
+                    <div className="w-16 h-16 rounded-full bg-[#D4FF00]/10 flex items-center justify-center mx-auto mb-6">
+                      <svg className="w-8 h-8 text-[#D4FF00]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                    </div>
+                    <h2 className="text-2xl font-black mb-4">API Key Required</h2>
+                    <p className={`mb-8 ${isDark ? 'text-white/60' : 'text-slate-500'}`}>
+                      Please provide your manual API key in the setting section to see the matches.
+                    </p>
+                    <button
+                      onClick={() => setActivePage('settings')}
+                      className="w-full px-8 py-3 bg-[#D4FF00] text-[#0A0F1E] rounded-xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-[0_0_20px_rgba(212,255,0,0.2)]"
+                    >
+                      Go to Setting
+                    </button>
+                  </div>
+                </div>
+              ) : loading ? (
                 <div className="text-center py-12">
                   <div className="inline-block w-8 h-8 border-2 border-[#D4FF00] border-t-transparent rounded-full animate-spin mb-4"></div>
                   <p className={`text-lg ${isDark ? 'text-white/60' : 'text-slate-500'}`}>Loading live matches...</p>
@@ -277,7 +300,7 @@ const App: React.FC = () => {
               )}
             </section>
           </>
-        ) : (
+        ) : activePage === 'articles' ? (
           <>
             <div className="mb-6 sm:mb-8">
               <h1 className="text-3xl sm:text-4xl md:text-6xl font-black mb-3 sm:mb-4 tracking-tight leading-none">
@@ -307,6 +330,92 @@ const App: React.FC = () => {
                 </h2>
                 <p className={`text-center max-w-md ${isDark ? 'text-white/50' : 'text-slate-500'}`}>
                   We're working on bringing you the best football articles, match analysis, and exclusive stories. Stay tuned!
+                </p>
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            <div className="mb-6 sm:mb-8">
+              <h1 className="text-3xl sm:text-4xl md:text-6xl font-black mb-3 sm:mb-4 tracking-tight leading-none">
+                APP <span className="text-[#D4FF00]">SETTHING</span>
+              </h1>
+              
+              <p className={`text-base sm:text-lg max-w-2xl mb-6 sm:mb-8 ${isDark ? 'text-white/60' : 'text-slate-500'}`}>
+                Manage your credentials and application preferences.
+              </p>
+
+              <div className="flex items-center gap-3 mb-6 sm:mb-10">
+                <div className={`h-[1px] flex-1 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`}></div>
+                <div className={`px-6 sm:px-8 py-2.5 rounded-full ${isDark ? 'bg-white/5 border border-white/10' : 'bg-slate-100 border border-slate-200'}`}>
+                   <span className={`font-brand text-lg sm:text-xl font-black tracking-widest ${isDark ? 'text-white' : 'text-slate-800'}`}>
+                    CONFIGURATION
+                   </span>
+                </div>
+                <div className={`h-[1px] flex-1 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`}></div>
+              </div>
+            </div>
+
+            <section className="max-w-2xl mx-auto space-y-8 py-8 sm:py-12">
+              <div className={`p-6 sm:p-8 rounded-3xl border ${isDark ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200 shadow-sm'}`}>
+                <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#D4FF00]"></span>
+                  Sportmonks API Key
+                </h3>
+                
+                <div className="space-y-4">
+                  <p className={`text-sm ${isDark ? 'text-white/60' : 'text-slate-500'}`}>
+                    Enter your Sportmonks v3 API token. This token will be used to fetch live match data. If left empty, the server's default token will be used.
+                  </p>
+                  
+                  <div className="relative">
+                    <input 
+                      type="password"
+                      value={apiToken}
+                      onChange={(e) => setApiToken(e.target.value)}
+                      placeholder="Enter your API token..."
+                      className={`w-full px-4 py-4 rounded-xl text-sm font-medium transition-all outline-none border ${
+                        isDark 
+                          ? 'bg-black/40 border-white/10 focus:border-[#D4FF00]/50 text-white' 
+                          : 'bg-slate-50 border-slate-200 focus:border-[#D4FF00] text-slate-900'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap gap-4 pt-2">
+                    <button 
+                      onClick={() => {
+                        localStorage.setItem('sportmonks_token', apiToken);
+                        alert('Settings saved! The page will now reload.');
+                        window.location.reload();
+                      }}
+                      className="px-8 py-3 bg-[#D4FF00] text-[#0A0F1E] rounded-xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-[0_0_20px_rgba(212,255,0,0.2)]"
+                    >
+                      Save Configuration
+                    </button>
+                    
+                    <button 
+                      onClick={() => {
+                        setApiToken('');
+                        localStorage.removeItem('sportmonks_token');
+                        alert('Token cleared! Using server default.');
+                        window.location.reload();
+                      }}
+                      className={`px-8 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${
+                        isDark 
+                          ? 'bg-white/5 text-white hover:bg-white/10 border border-white/10' 
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
+                      }`}
+                    >
+                      Clear Token
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className={`p-6 sm:p-8 rounded-3xl border border-dashed ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+                <p className={`text-xs text-center leading-relaxed ${isDark ? 'text-white/30' : 'text-slate-400'}`}>
+                  Data is fetched via Sportmonks API. Your token is stored locally in your browser's storage and is not transmitted anywhere else except to the match data endpoints.
                 </p>
               </div>
             </section>

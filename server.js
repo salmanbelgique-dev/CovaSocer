@@ -102,6 +102,8 @@ app.use(express.static(path.join(__dirname, 'dist')));
 // Main endpoint: all fixtures for today (with periods for live minute)
 app.get('/api/matches', async (req, res) => {
   try {
+    const headerToken = req.headers['x-api-token'];
+    const API_TOKEN = headerToken || process.env.SPORTMONKS_API_TOKEN;
     const today = new Date().toISOString().split('T')[0];
 
     let allFixtures = [];
@@ -140,6 +142,8 @@ app.get('/api/matches', async (req, res) => {
 // Live-only endpoint: uses livescores/inplay for real-time minute data
 app.get('/api/livescores', async (req, res) => {
   try {
+    const headerToken = req.headers['x-api-token'];
+    const API_TOKEN = headerToken || process.env.SPORTMONKS_API_TOKEN;
     const response = await fetch(
       `https://api.sportmonks.com/v3/football/livescores/inplay?api_token=${API_TOKEN}&include=participants;scores;periods;league.country;state`,
       { method: 'GET' }

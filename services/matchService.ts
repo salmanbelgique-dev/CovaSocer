@@ -14,9 +14,15 @@ function mapMatch(match: any): Match {
   };
 }
 
-export async function fetchLiveMatches(): Promise<Match[]> {
+export async function fetchLiveMatches(apiToken?: string): Promise<Match[]> {
   try {
-    const response = await fetch(API_URL);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+    if (apiToken) {
+      headers['x-api-token'] = apiToken;
+    }
+    const response = await fetch(API_URL, { headers });
     
     if (!response.ok) {
       throw new Error('Failed to fetch matches');
@@ -31,9 +37,15 @@ export async function fetchLiveMatches(): Promise<Match[]> {
 }
 
 // Fetch only live/inplay matches with real-time minute data
-export async function fetchLivescores(): Promise<Match[]> {
+export async function fetchLivescores(apiToken?: string): Promise<Match[]> {
   try {
-    const response = await fetch(LIVESCORES_URL);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+    if (apiToken) {
+      headers['x-api-token'] = apiToken;
+    }
+    const response = await fetch(LIVESCORES_URL, { headers });
     
     if (!response.ok) {
       throw new Error('Failed to fetch livescores');
